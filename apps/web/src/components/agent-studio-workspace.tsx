@@ -3,14 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   buildLocalBlueprint,
-  loadProviders,
-  loadSecrets,
-  loadWorkflows,
   type AgentBlueprint,
   type ProviderRecord,
   type SecretRecord,
   type WorkflowRecord
 } from "./control-plane-demo";
+import { loadControlPlaneData } from "./control-plane-service";
 
 export function AgentStudioWorkspace() {
   const [providers, setProviders] = useState<ProviderRecord[]>([]);
@@ -28,14 +26,20 @@ export function AgentStudioWorkspace() {
     "Load provider, secret, and workflow data from Settings before building the session blueprint."
   );
 
-  function refreshControlPlane() {
-    setProviders(loadProviders());
-    setSecrets(loadSecrets());
-    setWorkflows(loadWorkflows());
+  async function refreshControlPlane() {
+    const data = await loadControlPlaneData();
+    setProviders(data.providers);
+    setSecrets(data.secrets);
+    setWorkflows(data.workflows);
+    setNotice(
+      data.mode === "api"
+        ? "Loaded provider and workflow data from the API control plane."
+        : "API unavailable. Loaded local fallback data."
+    );
   }
 
   useEffect(() => {
-    refreshControlPlane();
+    void refreshControlPlane();
   }, []);
 
   const coverage = useMemo(
@@ -81,7 +85,7 @@ export function AgentStudioWorkspace() {
             <a className="button secondary" href="/settings">
               Open Settings
             </a>
-            <button className="button ghost" type="button" onClick={refreshControlPlane}>
+            <button className="button ghost" type="button" onClick={() => void refreshControlPlane()}>
               Reload Control Plane Data
             </button>
           </div>

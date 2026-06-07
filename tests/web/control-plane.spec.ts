@@ -14,7 +14,7 @@ test("settings page supports local provider and secret save flows", async ({ pag
   await page.getByLabel("Secret Value").fill("sk-demo-value");
   await page.getByRole("button", { name: "Save Secret" }).click();
 
-  await expect(page.getByText("Saved secret OPENAI_API_KEY.")).toBeVisible();
+  await expect(page.getByText("OPENAI_API_KEY", { exact: true }).last()).toBeVisible();
   await expect(page.getByText("valid", { exact: true }).first()).toBeVisible();
 });
 

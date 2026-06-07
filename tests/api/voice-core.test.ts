@@ -6,7 +6,10 @@ import {
 } from "../../apps/voice-gateway/src/openai-realtime-agent";
 import { buildVoiceGateway } from "../../apps/voice-gateway/src/index";
 import { normalizeTelnyxEvent } from "../../apps/voice-gateway/src/normalize-telnyx-event";
-import { resetSettingsStore } from "../../apps/api/src/store/settings-store";
+import {
+  createMemorySettingsStore,
+  resetSettingsStore
+} from "../../apps/api/src/store/settings-store";
 import {
   providerConfigSchema,
   providerSecretWriteSchema,
@@ -87,8 +90,45 @@ describe("voice core domain schemas", () => {
 });
 
 describe("voice core api routes", () => {
+  it("supports an async settings store driver contract", async () => {
+    const store = createMemorySettingsStore();
+
+    await store.saveProviderConfig({
+      provider: "telnyx",
+      connectionId: "conn_store_1",
+      outboundVoiceProfileId: "ovp_store_1",
+      defaultFromNumber: "+491234567890",
+      dailySpendLimit: 550,
+      concurrentCallLimit: 18
+    });
+
+    await store.saveSecretDescriptor({
+      name: "TELNYX_API_KEY",
+      scope: "platform",
+      value: "secret"
+    });
+
+    expect(await store.listProviderConfigs()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          connectionId: "conn_store_1"
+        })
+      ])
+    );
+    expect(await store.listSecretDescriptors()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: "TELNYX_API_KEY",
+          status: "valid"
+        })
+      ])
+    );
+  });
+
   it("exposes provider, secret, workflow, and webhook settings metadata", async () => {
-    const app = buildServer();
+    const app = buildServer({
+      settingsStore: createMemorySettingsStore()
+    });
 
     const providerResponse = await app.inject({
       method: "GET",
@@ -129,7 +169,9 @@ describe("voice core api routes", () => {
   });
 
   it("stores provider, secret, workflow, and webhook settings via the api", async () => {
-    const app = buildServer();
+    const app = buildServer({
+      settingsStore: createMemorySettingsStore()
+    });
 
     const providerWrite = await app.inject({
       method: "POST",

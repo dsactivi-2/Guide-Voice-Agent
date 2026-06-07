@@ -8,34 +8,31 @@ import {
   supportedProviderSchema
 } from "../../../../packages/domain/src/index.js";
 import {
-  listWebhookEndpoints,
-  listProviderConfigs,
-  listSecretDescriptors,
-  listWorkflowDefinitions,
-  saveWebhookEndpoint,
-  saveProviderConfig,
-  saveSecretDescriptor,
-  saveWorkflowDefinition
+  type SettingsStore
 } from "../store/settings-store.js";
 
 const supportedProviders = supportedProviderSchema.options;
 
-export const settingsRoutes: FastifyPluginAsync = async (app) => {
+type SettingsRouteOptions = {
+  settingsStore: SettingsStore;
+};
+
+export const settingsRoutes: FastifyPluginAsync<SettingsRouteOptions> = async (app, options) => {
   app.get("/providers", async () => ({
     supportedProviders,
-    items: listProviderConfigs(),
+    items: await options.settingsStore.listProviderConfigs(),
     schemas: {
       providerConfig: providerConfigSchema.toJSONSchema()
     }
   }));
 
   app.post("/providers", async (request, reply) => {
-    const saved = saveProviderConfig(request.body);
+    const saved = await options.settingsStore.saveProviderConfig(request.body);
     return reply.code(201).send(saved);
   });
 
   app.get("/secrets", async () => ({
-    items: listSecretDescriptors(),
+    items: await options.settingsStore.listSecretDescriptors(),
     schemas: {
       secretDescriptor: secretDescriptorSchema.toJSONSchema(),
       secretWrite: providerSecretWriteSchema.toJSONSchema()
@@ -43,31 +40,31 @@ export const settingsRoutes: FastifyPluginAsync = async (app) => {
   }));
 
   app.post("/secrets", async (request, reply) => {
-    const saved = saveSecretDescriptor(request.body);
+    const saved = await options.settingsStore.saveSecretDescriptor(request.body);
     return reply.code(201).send(saved);
   });
 
   app.get("/workflows", async () => ({
-    items: listWorkflowDefinitions(),
+    items: await options.settingsStore.listWorkflowDefinitions(),
     schemas: {
       workflowDefinition: workflowDefinitionSchema.toJSONSchema()
     }
   }));
 
   app.post("/workflows", async (request, reply) => {
-    const saved = saveWorkflowDefinition(request.body);
+    const saved = await options.settingsStore.saveWorkflowDefinition(request.body);
     return reply.code(201).send(saved);
   });
 
   app.get("/webhooks", async () => ({
-    items: listWebhookEndpoints(),
+    items: await options.settingsStore.listWebhookEndpoints(),
     schemas: {
       webhookEndpoint: webhookEndpointSchema.toJSONSchema()
     }
   }));
 
   app.post("/webhooks", async (request, reply) => {
-    const saved = saveWebhookEndpoint(request.body);
+    const saved = await options.settingsStore.saveWebhookEndpoint(request.body);
     return reply.code(201).send(saved);
   });
 };

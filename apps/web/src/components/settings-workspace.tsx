@@ -2,21 +2,19 @@
 
 import { useEffect, useState } from "react";
 import {
-  loadProviders,
-  loadSecrets,
-  loadWebhooks,
-  loadWorkflows,
   resetControlPlaneDemo,
-  saveProviders,
-  saveSecrets,
-  saveWebhooks,
-  saveWorkflows,
   type ProviderRecord,
   type SecretRecord,
   type WebhookRecord,
-  type WorkflowRecord,
-  upsertByKey
+  type WorkflowRecord
 } from "./control-plane-demo";
+import {
+  loadControlPlaneData,
+  saveProviderViaControlPlane,
+  saveSecretViaControlPlane,
+  saveWebhookViaControlPlane,
+  saveWorkflowViaControlPlane
+} from "./control-plane-service";
 
 const initialProvider: ProviderRecord = {
   provider: "telnyx",
@@ -57,69 +55,89 @@ export function SettingsWorkspace() {
   const [notice, setNotice] = useState("Demo mode uses local browser storage until the API runtime is attached.");
 
   useEffect(() => {
-    setProviders(loadProviders());
-    setSecrets(loadSecrets());
-    setWorkflows(loadWorkflows());
-    setWebhooks(loadWebhooks());
+    void refreshControlPlane();
   }, []);
 
-  function handleProviderSave() {
-    const next = upsertByKey(providers, providerForm, (item) => item.provider);
-    setProviders(next);
-    saveProviders(next);
-    setNotice(`Saved provider ${providerForm.connectionId}.`);
+  async function refreshControlPlane() {
+    const data = await loadControlPlaneData();
+    setProviders(data.providers);
+    setSecrets(data.secrets);
+    setWorkflows(data.workflows);
+    setWebhooks(data.webhooks);
+    setNotice(
+      data.mode === "api"
+        ? "Connected to the API control plane."
+        : "API unavailable. Using local browser fallback."
+    );
   }
 
-  function handleSecretSave() {
+  async function handleProviderSave() {
+    const result = await saveProviderViaControlPlane(providerForm);
+    setProviders(result.items);
+    setNotice(
+      result.mode === "api"
+        ? `Saved provider ${providerForm.connectionId} via API.`
+        : `Saved provider ${providerForm.connectionId} in local fallback mode.`
+    );
+  }
+
+  async function handleSecretSave() {
     if (!secretValue.trim()) {
       setNotice("Enter a secret value before saving.");
       return;
     }
 
-    const nextSecret: SecretRecord = {
+    const result = await saveSecretViaControlPlane({
       name: secretName,
       scope: "platform",
-      status: "valid"
-    };
-    const next = upsertByKey(secrets, nextSecret, (item) => item.name);
-    setSecrets(next);
-    saveSecrets(next);
+      value: secretValue
+    });
+    setSecrets(result.items);
     setSecretValue("");
-    setNotice(`Saved secret ${secretName}.`);
+    setNotice(
+      result.mode === "api"
+        ? `Saved secret ${secretName} via API.`
+        : `Saved secret ${secretName} in local fallback mode.`
+    );
   }
 
-  function handleWorkflowSave() {
+  async function handleWorkflowSave() {
     if (!workflowForm.id.trim() || !workflowForm.name.trim()) {
       setNotice("Workflow ID and name are required.");
       return;
     }
 
-    const next = upsertByKey(workflows, workflowForm, (item) => item.id);
-    setWorkflows(next);
-    saveWorkflows(next);
+    const nextWorkflow = workflowForm;
+    const result = await saveWorkflowViaControlPlane(nextWorkflow);
+    setWorkflows(result.items);
     setWorkflowForm(initialWorkflow);
-    setNotice(`Saved workflow ${workflowForm.id}.`);
+    setNotice(
+      result.mode === "api"
+        ? `Saved workflow ${nextWorkflow.id} via API.`
+        : `Saved workflow ${nextWorkflow.id} in local fallback mode.`
+    );
   }
 
-  function handleWebhookSave() {
+  async function handleWebhookSave() {
     if (!webhookForm.id.trim() || !webhookForm.name.trim() || !webhookForm.url.trim()) {
       setNotice("Webhook ID, name, and URL are required.");
       return;
     }
 
-    const next = upsertByKey(webhooks, webhookForm, (item) => item.id);
-    setWebhooks(next);
-    saveWebhooks(next);
+    const nextWebhook = webhookForm;
+    const result = await saveWebhookViaControlPlane(nextWebhook);
+    setWebhooks(result.items);
     setWebhookForm(initialWebhook);
-    setNotice(`Saved webhook ${webhookForm.id}.`);
+    setNotice(
+      result.mode === "api"
+        ? `Saved webhook ${nextWebhook.id} via API.`
+        : `Saved webhook ${nextWebhook.id} in local fallback mode.`
+    );
   }
 
-  function handleReset() {
+  async function handleReset() {
     resetControlPlaneDemo();
-    setProviders(loadProviders());
-    setSecrets(loadSecrets());
-    setWorkflows(loadWorkflows());
-    setWebhooks(loadWebhooks());
+    await refreshControlPlane();
     setProviderForm(initialProvider);
     setWorkflowForm(initialWorkflow);
     setWebhookForm(initialWebhook);
@@ -148,6 +166,9 @@ export function SettingsWorkspace() {
             </a>
             <button className="button ghost" type="button" onClick={handleReset}>
               Reset Demo Data
+            </button>
+            <button className="button ghost" type="button" onClick={() => void refreshControlPlane()}>
+              Reload Data
             </button>
           </div>
         </div>

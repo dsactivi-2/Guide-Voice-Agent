@@ -38,3 +38,45 @@ model Lead {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 }
+
+model ProviderConfigRecord {
+  id        String   @id @default(cuid())
+  provider  String   @unique
+  payload   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model SecretDescriptorRecord {
+  id             String   @id @default(cuid())
+  name           String
+  scope          String
+  status         String
+  encryptedValue String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([name, scope])
+}
+
+model WorkflowDefinitionRecord {
+  id        String   @id
+  name      String
+  scope     String
+  status    String
+  trigger   Json
+  actions   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model WebhookEndpointRecord {
+  id         String   @id
+  name       String
+  url        String
+  status     String
+  eventTypes Json
+  auth       Json
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
