@@ -26,16 +26,3 @@ export function buildServer(options: BuildServerOptions = {}) {
   });
   return app;
 }
-
-const shouldStart = process.argv[1] && import.meta.url.endsWith(process.argv[1]);
-
-if (shouldStart) {
-  const port = Number(process.env.PORT_API ?? "3001");
-  const app = buildServer();
-  app
-    .listen({ host: "0.0.0.0", port })
-    .catch((error) => {
-      app.log.error(error);
-      process.exit(1);
-    });
-}

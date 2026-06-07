@@ -2,20 +2,26 @@ import { expect, test } from "@playwright/test";
 
 test("settings page supports local provider and secret save flows", async ({ page }) => {
   await page.goto("/settings");
+  await expect(page.getByText("Connected to the API control plane.")).toBeVisible();
 
   await page.getByLabel("Connection ID").fill("conn_demo_1");
   await page.getByLabel("Outbound Voice Profile").fill("ovp_demo_1");
   await page.getByLabel("Default Caller Number").fill("+491234567890");
   await page.getByRole("button", { name: "Save Provider" }).click();
 
+  await expect(page.getByText("Saved provider conn_demo_1 via API.")).toBeVisible();
   await expect(page.getByText("conn_demo_1", { exact: true })).toBeVisible();
 
   await page.getByLabel("Secret", { exact: true }).selectOption("OPENAI_API_KEY");
   await page.getByLabel("Secret Value").fill("sk-demo-value");
   await page.getByRole("button", { name: "Save Secret" }).click();
 
-  await expect(page.getByText("OPENAI_API_KEY", { exact: true }).last()).toBeVisible();
+  await expect(page.getByText("Saved secret OPENAI_API_KEY via API.")).toBeVisible();
   await expect(page.getByText("valid", { exact: true }).first()).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText("Connected to the API control plane.")).toBeVisible();
+  await expect(page.getByText("conn_demo_1", { exact: true })).toBeVisible();
 });
 
 test("agent studio can build a local session blueprint", async ({ page }) => {

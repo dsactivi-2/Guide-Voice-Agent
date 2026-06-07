@@ -8,6 +8,7 @@
   "scripts": {
     "build": "turbo build",
     "dev": "turbo dev",
+    "dev:control-plane": "turbo dev --filter @voicesales/api --filter @voicesales/web",
     "lint": "turbo lint",
     "test": "pnpm test:unit && pnpm test:web",
     "test:unit": "vitest run",
