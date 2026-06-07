@@ -25,3 +25,5 @@ export const providerConfigSchema = z.discriminatedUnion("provider", [
   telnyxProviderConfigSchema,
   voiceRuntimeConfigSchema
 ]);
+
+export type ProviderConfig = z.infer<typeof providerConfigSchema>;

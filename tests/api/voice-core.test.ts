@@ -1,12 +1,19 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { buildServer } from "../../apps/api/src/index";
+import { buildRealtimeAgentDefinition } from "../../apps/voice-gateway/src/openai-realtime-agent";
 import { buildVoiceGateway } from "../../apps/voice-gateway/src/index";
 import { normalizeTelnyxEvent } from "../../apps/voice-gateway/src/normalize-telnyx-event";
+import { resetSettingsStore } from "../../apps/api/src/store/settings-store";
 import {
   providerConfigSchema,
+  providerSecretWriteSchema,
   secretDescriptorSchema,
   voiceRuntimeConfigSchema
 } from "../../packages/domain/src";
+
+beforeEach(() => {
+  resetSettingsStore();
+});
 
 describe("voice core domain schemas", () => {
   it("supports telnyx and openai provider configuration payloads", () => {
@@ -64,6 +71,63 @@ describe("voice core api routes", () => {
       expect.arrayContaining([
         expect.objectContaining({
           name: "OPENAI_API_KEY"
+        })
+      ])
+    );
+  });
+
+  it("stores provider and secret settings via the api", async () => {
+    const app = buildServer();
+
+    const providerWrite = await app.inject({
+      method: "POST",
+      url: "/settings/providers",
+      payload: {
+        provider: "telnyx",
+        connectionId: "conn_live_1",
+        outboundVoiceProfileId: "ovp_live_1",
+        defaultFromNumber: "+491234567890",
+        dailySpendLimit: 750,
+        concurrentCallLimit: 25
+      }
+    });
+
+    const secretWrite = await app.inject({
+      method: "POST",
+      url: "/settings/secrets",
+      payload: {
+        name: "OPENAI_API_KEY",
+        scope: "platform",
+        value: "sk-live-example"
+      }
+    });
+
+    const providers = await app.inject({
+      method: "GET",
+      url: "/settings/providers"
+    });
+
+    const secrets = await app.inject({
+      method: "GET",
+      url: "/settings/secrets"
+    });
+
+    expect(providerWrite.statusCode).toBe(201);
+    expect(secretWrite.statusCode).toBe(201);
+    expect(providers.json().items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          provider: "telnyx",
+          connectionId: "conn_live_1"
+        })
+      ])
+    );
+    expect(secrets.json().items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: "OPENAI_API_KEY",
+          scope: "platform",
+          status: "valid"
         })
       ])
     );
@@ -129,5 +193,35 @@ describe("voice gateway normalization", () => {
         eventType: "call_session.answered"
       })
     );
+  });
+});
+
+describe("openai realtime adapter", () => {
+  it("creates a german realtime agent definition from runtime config", () => {
+    expect(
+      providerSecretWriteSchema.parse({
+        name: "TELNYX_API_KEY",
+        scope: "platform",
+        value: "secret"
+      }).name
+    ).toBe("TELNYX_API_KEY");
+
+    const runtime = buildRealtimeAgentDefinition({
+      agentName: "Closer DE",
+      instructions: "You are a German outbound closer. Keep answers short.",
+      runtimeConfig: {
+        provider: "openai",
+        model: "gpt-realtime",
+        voice: "alloy",
+        transport: "sip",
+        language: "de",
+        promptVersion: "v1",
+        toolNames: ["save_call_outcome", "schedule_callback"]
+      }
+    });
+
+    expect(runtime.agent.toJSON().name).toBe("Closer DE");
+    expect(runtime.runtime.transport).toBe("sip");
+    expect(runtime.runtime.model).toBe("gpt-realtime");
   });
 });

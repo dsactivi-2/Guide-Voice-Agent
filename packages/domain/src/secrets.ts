@@ -15,3 +15,11 @@ export const secretDescriptorSchema = z.object({
   scope: secretScopeSchema,
   status: secretStatusSchema
 });
+
+export const providerSecretWriteSchema = z.object({
+  name: secretNameSchema,
+  scope: secretScopeSchema,
+  value: z.string().min(1)
+});
+
+export type ProviderSecretDescriptor = z.infer<typeof secretDescriptorSchema>;
