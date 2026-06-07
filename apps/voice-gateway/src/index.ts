@@ -1,6 +1,7 @@
 import Fastify from "fastify";
 import { getProviderHealthSnapshot } from "./config.js";
 import { normalizeTelnyxEvent } from "./normalize-telnyx-event.js";
+import { buildRealtimeSessionBlueprint } from "./openai-realtime-agent.js";
 
 export function buildVoiceGateway() {
   const app = Fastify({ logger: false });
@@ -15,6 +16,16 @@ export function buildVoiceGateway() {
     } catch (error) {
       return reply.code(400).send({
         error: "invalid_telnyx_event",
+        message: error instanceof Error ? error.message : "unknown_error"
+      });
+    }
+  });
+  app.post("/sessions/blueprint", async (request, reply) => {
+    try {
+      return buildRealtimeSessionBlueprint(request.body as never);
+    } catch (error) {
+      return reply.code(400).send({
+        error: "invalid_session_blueprint",
         message: error instanceof Error ? error.message : "unknown_error"
       });
     }

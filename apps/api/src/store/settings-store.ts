@@ -2,8 +2,12 @@ import {
   providerConfigSchema,
   providerSecretWriteSchema,
   secretDescriptorSchema,
+  webhookEndpointSchema,
+  workflowDefinitionSchema,
   type ProviderConfig,
-  type ProviderSecretDescriptor
+  type ProviderSecretDescriptor,
+  type WebhookEndpoint,
+  type WorkflowDefinition
 } from "../../../../packages/domain/src/index.js";
 
 const providerItems: ProviderConfig[] = [];
@@ -17,8 +21,15 @@ const secretItems: ProviderSecretDescriptor[] = [
     name: "TELNYX_API_KEY",
     scope: "platform",
     status: "missing"
+  },
+  {
+    name: "WEBHOOK_SHARED_SECRET",
+    scope: "platform",
+    status: "missing"
   }
 ];
+const workflowItems: WorkflowDefinition[] = [];
+const webhookItems: WebhookEndpoint[] = [];
 
 export function listProviderConfigs() {
   return providerItems.map((item) => providerConfigSchema.parse(item));
@@ -61,9 +72,45 @@ export function saveSecretDescriptor(input: unknown) {
   return descriptor;
 }
 
+export function listWorkflowDefinitions() {
+  return workflowItems.map((item) => workflowDefinitionSchema.parse(item));
+}
+
+export function saveWorkflowDefinition(input: unknown) {
+  const parsed = workflowDefinitionSchema.parse(input);
+  const existingIndex = workflowItems.findIndex((item) => item.id === parsed.id);
+
+  if (existingIndex >= 0) {
+    workflowItems[existingIndex] = parsed;
+  } else {
+    workflowItems.push(parsed);
+  }
+
+  return parsed;
+}
+
+export function listWebhookEndpoints() {
+  return webhookItems.map((item) => webhookEndpointSchema.parse(item));
+}
+
+export function saveWebhookEndpoint(input: unknown) {
+  const parsed = webhookEndpointSchema.parse(input);
+  const existingIndex = webhookItems.findIndex((item) => item.id === parsed.id);
+
+  if (existingIndex >= 0) {
+    webhookItems[existingIndex] = parsed;
+  } else {
+    webhookItems.push(parsed);
+  }
+
+  return parsed;
+}
+
 export function resetSettingsStore() {
   providerItems.length = 0;
   secretItems.length = 0;
+  workflowItems.length = 0;
+  webhookItems.length = 0;
   secretItems.push(
     {
       name: "OPENAI_API_KEY",
@@ -72,6 +119,11 @@ export function resetSettingsStore() {
     },
     {
       name: "TELNYX_API_KEY",
+      scope: "platform",
+      status: "missing"
+    },
+    {
+      name: "WEBHOOK_SHARED_SECRET",
       scope: "platform",
       status: "missing"
     }

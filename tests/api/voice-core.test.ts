@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { buildServer } from "../../apps/api/src/index";
-import { buildRealtimeAgentDefinition } from "../../apps/voice-gateway/src/openai-realtime-agent";
+import {
+  buildRealtimeAgentDefinition,
+  buildRealtimeSessionBlueprint
+} from "../../apps/voice-gateway/src/openai-realtime-agent";
 import { buildVoiceGateway } from "../../apps/voice-gateway/src/index";
 import { normalizeTelnyxEvent } from "../../apps/voice-gateway/src/normalize-telnyx-event";
 import { resetSettingsStore } from "../../apps/api/src/store/settings-store";
@@ -8,7 +11,9 @@ import {
   providerConfigSchema,
   providerSecretWriteSchema,
   secretDescriptorSchema,
-  voiceRuntimeConfigSchema
+  voiceRuntimeConfigSchema,
+  webhookEndpointSchema,
+  workflowDefinitionSchema
 } from "../../packages/domain/src";
 
 beforeEach(() => {
@@ -47,11 +52,42 @@ describe("voice core domain schemas", () => {
         status: "missing"
       }).status
     ).toBe("missing");
+
+    expect(
+      workflowDefinitionSchema.parse({
+        id: "wf_callback_no_answer",
+        name: "Retry no answer",
+        scope: "project",
+        status: "active",
+        trigger: {
+          event: "call.no_answer"
+        },
+        actions: [
+          {
+            type: "schedule_callback",
+            delayMinutes: 30
+          }
+        ]
+      }).actions[0]?.type
+    ).toBe("schedule_callback");
+
+    expect(
+      webhookEndpointSchema.parse({
+        id: "wh_outcomes",
+        name: "Outcome Export",
+        url: "https://example.com/hooks/outcomes",
+        status: "active",
+        eventTypes: ["call.completed", "call.dnc"],
+        auth: {
+          type: "bearer"
+        }
+      }).auth.type
+    ).toBe("bearer");
   });
 });
 
 describe("voice core api routes", () => {
-  it("exposes provider and secret settings metadata", async () => {
+  it("exposes provider, secret, workflow, and webhook settings metadata", async () => {
     const app = buildServer();
 
     const providerResponse = await app.inject({
@@ -64,8 +100,20 @@ describe("voice core api routes", () => {
       url: "/settings/secrets"
     });
 
+    const workflowResponse = await app.inject({
+      method: "GET",
+      url: "/settings/workflows"
+    });
+
+    const webhookResponse = await app.inject({
+      method: "GET",
+      url: "/settings/webhooks"
+    });
+
     expect(providerResponse.statusCode).toBe(200);
     expect(secretResponse.statusCode).toBe(200);
+    expect(workflowResponse.statusCode).toBe(200);
+    expect(webhookResponse.statusCode).toBe(200);
     expect(providerResponse.json().supportedProviders).toContain("telnyx");
     expect(secretResponse.json().items).toEqual(
       expect.arrayContaining([
@@ -74,9 +122,13 @@ describe("voice core api routes", () => {
         })
       ])
     );
+    expect(workflowResponse.json().schemas.workflowDefinition.properties.status.enum).toContain(
+      "active"
+    );
+    expect(webhookResponse.json().schemas.webhookEndpoint.properties.auth).toBeDefined();
   });
 
-  it("stores provider and secret settings via the api", async () => {
+  it("stores provider, secret, workflow, and webhook settings via the api", async () => {
     const app = buildServer();
 
     const providerWrite = await app.inject({
@@ -102,6 +154,41 @@ describe("voice core api routes", () => {
       }
     });
 
+    const workflowWrite = await app.inject({
+      method: "POST",
+      url: "/settings/workflows",
+      payload: {
+        id: "wf_callback_no_answer",
+        name: "Retry no answer",
+        scope: "project",
+        status: "active",
+        trigger: {
+          event: "call.no_answer"
+        },
+        actions: [
+          {
+            type: "schedule_callback",
+            delayMinutes: 15
+          }
+        ]
+      }
+    });
+
+    const webhookWrite = await app.inject({
+      method: "POST",
+      url: "/settings/webhooks",
+      payload: {
+        id: "wh_outcomes",
+        name: "Outcome Export",
+        url: "https://example.com/hooks/outcomes",
+        status: "active",
+        eventTypes: ["call.completed", "call.callback_scheduled"],
+        auth: {
+          type: "bearer"
+        }
+      }
+    });
+
     const providers = await app.inject({
       method: "GET",
       url: "/settings/providers"
@@ -112,8 +199,20 @@ describe("voice core api routes", () => {
       url: "/settings/secrets"
     });
 
+    const workflows = await app.inject({
+      method: "GET",
+      url: "/settings/workflows"
+    });
+
+    const webhooks = await app.inject({
+      method: "GET",
+      url: "/settings/webhooks"
+    });
+
     expect(providerWrite.statusCode).toBe(201);
     expect(secretWrite.statusCode).toBe(201);
+    expect(workflowWrite.statusCode).toBe(201);
+    expect(webhookWrite.statusCode).toBe(201);
     expect(providers.json().items).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -128,6 +227,22 @@ describe("voice core api routes", () => {
           name: "OPENAI_API_KEY",
           scope: "platform",
           status: "valid"
+        })
+      ])
+    );
+    expect(workflows.json().items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "wf_callback_no_answer",
+          status: "active"
+        })
+      ])
+    );
+    expect(webhooks.json().items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "wh_outcomes",
+          status: "active"
         })
       ])
     );
@@ -197,7 +312,7 @@ describe("voice gateway normalization", () => {
 });
 
 describe("openai realtime adapter", () => {
-  it("creates a german realtime agent definition from runtime config", () => {
+  it("creates a german realtime agent definition and session blueprint from runtime config", async () => {
     expect(
       providerSecretWriteSchema.parse({
         name: "TELNYX_API_KEY",
@@ -223,5 +338,93 @@ describe("openai realtime adapter", () => {
     expect(runtime.agent.toJSON().name).toBe("Closer DE");
     expect(runtime.runtime.transport).toBe("sip");
     expect(runtime.runtime.model).toBe("gpt-realtime");
+
+    const blueprint = buildRealtimeSessionBlueprint({
+      projectId: "project_alpha",
+      agentName: "Closer DE",
+      instructions: "You are a German outbound closer. Keep answers short.",
+      runtimeConfig: {
+        provider: "openai",
+        model: "gpt-realtime",
+        voice: "alloy",
+        transport: "sip",
+        language: "de",
+        promptVersion: "v1",
+        toolNames: ["save_call_outcome", "schedule_callback"]
+      },
+      providerConfigs: [
+        {
+          provider: "telnyx",
+          connectionId: "conn_live_1",
+          outboundVoiceProfileId: "ovp_live_1",
+          defaultFromNumber: "+491234567890",
+          dailySpendLimit: 750,
+          concurrentCallLimit: 25
+        }
+      ],
+      secretDescriptors: [
+        {
+          name: "OPENAI_API_KEY",
+          scope: "platform",
+          status: "valid"
+        },
+        {
+          name: "TELNYX_API_KEY",
+          scope: "platform",
+          status: "valid"
+        }
+      ],
+      workflowIds: ["wf_callback_no_answer"]
+    });
+
+    expect(blueprint.session.provider).toBe("telnyx");
+    expect(blueprint.session.requiredSecrets).toEqual(["OPENAI_API_KEY", "TELNYX_API_KEY"]);
+    expect(blueprint.session.workflowIds).toEqual(["wf_callback_no_answer"]);
+
+    const app = buildVoiceGateway();
+    const response = await app.inject({
+      method: "POST",
+      url: "/sessions/blueprint",
+      payload: {
+        projectId: "project_alpha",
+        agentName: "Closer DE",
+        instructions: "You are a German outbound closer. Keep answers short.",
+        runtimeConfig: {
+          provider: "openai",
+          model: "gpt-realtime",
+          voice: "alloy",
+          transport: "sip",
+          language: "de",
+          promptVersion: "v1",
+          toolNames: ["save_call_outcome", "schedule_callback"]
+        },
+        providerConfigs: [
+          {
+            provider: "telnyx",
+            connectionId: "conn_live_1",
+            outboundVoiceProfileId: "ovp_live_1",
+            defaultFromNumber: "+491234567890",
+            dailySpendLimit: 750,
+            concurrentCallLimit: 25
+          }
+        ],
+        secretDescriptors: [
+          {
+            name: "OPENAI_API_KEY",
+            scope: "platform",
+            status: "valid"
+          },
+          {
+            name: "TELNYX_API_KEY",
+            scope: "platform",
+            status: "valid"
+          }
+        ],
+        workflowIds: ["wf_callback_no_answer"]
+      }
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().session.connectionId).toBe("conn_live_1");
   });
 });
