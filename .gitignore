@@ -1,1 +1,10 @@
 .superpowers/
+.serena/
+node_modules/
+.next/
+dist/
+.turbo/
+.env
+playwright-report/
+test-results/
+coverage/
