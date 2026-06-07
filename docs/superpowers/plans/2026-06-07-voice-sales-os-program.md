@@ -40,6 +40,13 @@ This program is too broad for a single executable plan without losing quality. I
 
 ## Delivery Strategy
 
+### Phase rule
+
+- Every phase must end with a fully functional MVP for that phase scope.
+- "Functional" means an operator can use the delivered path end-to-end in the product, not just view placeholder screens or partially wired forms.
+- No phase is complete if its user-facing output is only descriptive, mocked, or disconnected from the acceptance flow.
+- If a phase spans UI, API, and runtime layers, the MVP must prove that those layers work together for the phase goal.
+
 ### Platform shape
 
 - One operator tenant
@@ -66,6 +73,7 @@ This program is too broad for a single executable plan without losing quality. I
 - provider and secret settings skeleton
 - status model
 - no live calling yet
+- must be usable end-to-end for local operator setup, navigation, and core data entry
 
 ### MVP 1: Core product
 
@@ -78,6 +86,7 @@ This program is too broad for a single executable plan without losing quality. I
 - B2B and B2C setup
 - baseline workflow rules
 - baseline QA and reports
+- must complete a real outbound dry-run or live-safe voice path, not just surface configuration screens
 
 ### MVP 2: Hardening
 
@@ -224,3 +233,5 @@ This program is too broad for a single executable plan without losing quality. I
 - MVP 0 is complete and reviewed before Phase 1 build starts.
 - Voice Core and Campaign Core both pass dry-run, staging, and smoke scenarios before B2B/B2C work scales.
 - Production hardening is complete before any claim of production readiness.
+- Every phase MVP must be demonstrably usable at the end of the phase with fresh verification evidence.
+- Placeholder-only UI or disconnected setup screens do not satisfy phase completion.

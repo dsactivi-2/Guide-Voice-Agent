@@ -467,6 +467,18 @@ The platform is designed as a shared core with specialized sales layers:
 
 ## MVP Ladder
 
+### MVP delivery rule
+
+Each phase MVP must be fully functional within its intended scope at the end of the phase.
+That means:
+
+- the main operator path for that phase works end-to-end
+- screens are actionable, not only descriptive
+- forms, buttons, and state changes are wired to real phase-appropriate behavior
+- the delivered flow is testable in the running product
+
+Placeholder screens, static cards, and disconnected builders are acceptable only as temporary implementation steps inside a phase, never as the final phase outcome.
+
 ### MVP 0 - Foundation
 
 - project management
