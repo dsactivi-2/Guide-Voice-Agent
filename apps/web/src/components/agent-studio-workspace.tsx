@@ -78,7 +78,7 @@ export function AgentStudioWorkspace() {
             <h1>Agent Studio</h1>
             <p className="list-copy">
               Build a working outbound agent and resolve it into a concrete Telnyx plus OpenAI
-              session plan.
+              session plan for the current control-plane state.
             </p>
           </div>
           <div className="action-row">
@@ -187,29 +187,6 @@ export function AgentStudioWorkspace() {
           </div>
         </article>
 
-        <article className="card">
-          <div className="card-header">
-            <div>
-              <h2>Generate Agent from Video</h2>
-              <p>
-                The full media pipeline comes later. For now the studio exposes the slot and shows
-                how the generated draft would be reviewed.
-              </p>
-            </div>
-            <span className="badge">Drafts</span>
-          </div>
-          <div className="stack-list">
-            <div className="stack-item">
-              <strong>Expected Inputs</strong>
-              <span>Sales call recording, closer training video, or objection handling clip</span>
-            </div>
-            <div className="stack-item">
-              <strong>Generated Outputs</strong>
-              <span>Persona, prompt draft, objection map, CTA pattern, and guardrail hints</span>
-            </div>
-          </div>
-        </article>
-
         <article className="card blueprint-card">
           <div className="card-header">
             <div>
@@ -250,7 +227,8 @@ export function AgentStudioWorkspace() {
             </div>
           ) : (
             <p className="empty-state">
-              No blueprint yet. Build one after loading provider and secret data from Settings.
+              No blueprint yet. Build one after loading provider, secret, and workflow data from
+              Settings.
             </p>
           )}
         </article>

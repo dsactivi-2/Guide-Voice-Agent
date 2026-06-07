@@ -53,7 +53,7 @@ export function SettingsWorkspace() {
   const [secretValue, setSecretValue] = useState("");
   const [workflowForm, setWorkflowForm] = useState(initialWorkflow);
   const [webhookForm, setWebhookForm] = useState(initialWebhook);
-  const [notice, setNotice] = useState("Demo mode uses local browser storage until the API runtime is attached.");
+  const [notice, setNotice] = useState("Loading control plane data.");
 
   useEffect(() => {
     void refreshControlPlane();
@@ -68,7 +68,7 @@ export function SettingsWorkspace() {
     setNotice(
       data.mode === "api"
         ? "Connected to the API control plane."
-        : "API unavailable. Using local browser fallback."
+        : "API unavailable. Using local fallback storage."
     );
   }
 
@@ -149,7 +149,7 @@ export function SettingsWorkspace() {
     setSecretName("OPENAI_API_KEY");
     setSecretValue("");
     setNotice(
-      result.mode === "api" ? "Reset control plane data via API." : "Reset local demo data."
+      result.mode === "api" ? "Reset control plane data via API." : "Reset local fallback data."
     );
   }
 
@@ -160,8 +160,8 @@ export function SettingsWorkspace() {
           <div>
             <h1>Settings</h1>
             <p className="list-copy">
-              Configure live-control building blocks instead of static cards. This MVP runs in
-              local browser storage and stays usable even when the separate API service is offline.
+              Configure the live control plane for the outbound voice core. This MVP stores data
+              through the API when available and falls back locally only when the API is offline.
             </p>
           </div>
           <div className="action-row">
@@ -172,7 +172,7 @@ export function SettingsWorkspace() {
               Workflows
             </a>
             <button className="button ghost" type="button" onClick={handleReset}>
-              Reset Demo Data
+              Reset Control Plane Data
             </button>
             <button className="button ghost" type="button" onClick={() => void refreshControlPlane()}>
               Reload Data

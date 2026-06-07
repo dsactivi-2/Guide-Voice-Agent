@@ -24,7 +24,7 @@ test("settings page supports local provider and secret save flows", async ({ pag
   await expect(page.getByText("Connected to the API control plane.")).toBeVisible();
   await expect(page.getByText("conn_demo_1", { exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: "Reset Demo Data" }).click();
+  await page.getByRole("button", { name: "Reset Control Plane Data" }).click();
   await expect(page.getByText("Reset control plane data via API.")).toBeVisible();
   await expect(page.getByText("No provider saved yet.")).toBeVisible();
   await expect(page.getByText("No workflow saved yet.")).toBeVisible();
