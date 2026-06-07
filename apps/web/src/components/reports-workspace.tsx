@@ -14,7 +14,9 @@ export function ReportsWorkspace() {
     () => ({
       total: calls.length,
       interested: calls.filter((item) => item.outcome === "interested").length,
-      callbacks: calls.filter((item) => item.outcome === "callback_requested").length,
+      callbacks: calls.filter(
+        (item) => item.outcome === "callback_requested" || item.leadStatus === "callback"
+      ).length,
       dnc: calls.filter((item) => item.outcome === "dnc").length
     }),
     [calls]

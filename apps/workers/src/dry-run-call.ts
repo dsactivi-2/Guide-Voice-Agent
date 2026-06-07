@@ -22,6 +22,8 @@ type DryRunCallRecord = {
   fromNumber: string;
   status: "completed" | "failed";
   outcome: DryRunOutcome;
+  leadStatus?: "callback" | "dnc" | "converted" | "failed";
+  scheduledCallbackAt?: string;
   workflowIds: string[];
   createdAt: string;
   updatedAt: string;
@@ -37,6 +39,8 @@ type SimulateDryRunInput = {
   fromNumber: string;
   workflowIds: string[];
   desiredOutcome: DryRunOutcome;
+  leadStatus?: "callback" | "dnc" | "converted" | "failed";
+  scheduledCallbackAt?: string;
 };
 
 function mapOutcomeToExternalEvent(outcome: string) {
@@ -88,6 +92,8 @@ export function simulateDryRunCall(input: SimulateDryRunInput): DryRunCallRecord
     fromNumber: input.fromNumber,
     status: outcome === "error" ? "failed" : "completed",
     outcome,
+    leadStatus: input.leadStatus,
+    scheduledCallbackAt: input.scheduledCallbackAt,
     workflowIds: input.workflowIds,
     createdAt: now,
     updatedAt: now,

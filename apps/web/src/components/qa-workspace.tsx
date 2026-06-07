@@ -24,6 +24,7 @@ export function QaWorkspace() {
             <article key={call.id} className="card">
               <h2>{call.targetNumber}</h2>
               <p className="list-copy">Outcome: {call.outcome}</p>
+              <p className="list-copy">Lead Status: {call.leadStatus ?? "none"}</p>
               <p className="list-copy">Events: {call.events.length}</p>
             </article>
           ))

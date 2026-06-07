@@ -6,7 +6,7 @@ import { callRoutes } from "./routes/calls.js";
 import { projectRoutes } from "./routes/projects.js";
 import { settingsRoutes } from "./routes/settings.js";
 import {
-  createMemoryCallStore,
+  getDefaultCallStore,
   type CallStore
 } from "./store/call-store.js";
 import {
@@ -22,7 +22,7 @@ type BuildServerOptions = {
 export function buildServer(options: BuildServerOptions = {}) {
   const app = Fastify({ logger: false });
   const settingsStore = options.settingsStore ?? getDefaultSettingsStore();
-  const callStore = options.callStore ?? createMemoryCallStore();
+  const callStore = options.callStore ?? getDefaultCallStore();
   void app.register(cors, { origin: true });
   void app.register(healthRoutes, { prefix: "/health" });
   void app.register(projectRoutes, { prefix: "/projects" });

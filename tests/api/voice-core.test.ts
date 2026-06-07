@@ -510,6 +510,153 @@ describe("voice core api routes", () => {
       ])
     );
   });
+
+  it("applies callback and dnc workflow actions during dry-run execution", async () => {
+    const app = buildServer({
+      settingsStore: createMemorySettingsStore()
+    });
+
+    await app.inject({
+      method: "POST",
+      url: "/settings/providers",
+      payload: {
+        provider: "telnyx",
+        connectionId: "conn_workflow_1",
+        outboundVoiceProfileId: "ovp_workflow_1",
+        defaultFromNumber: "+491234567890",
+        dailySpendLimit: 750,
+        concurrentCallLimit: 25
+      }
+    });
+
+    await app.inject({
+      method: "POST",
+      url: "/settings/secrets",
+      payload: {
+        name: "OPENAI_API_KEY",
+        scope: "platform",
+        value: "sk-live-example"
+      }
+    });
+
+    await app.inject({
+      method: "POST",
+      url: "/settings/secrets",
+      payload: {
+        name: "TELNYX_API_KEY",
+        scope: "platform",
+        value: "telnyx-live-example"
+      }
+    });
+
+    await app.inject({
+      method: "POST",
+      url: "/settings/workflows",
+      payload: {
+        id: "wf_callback_action",
+        name: "Callback after no answer",
+        scope: "project",
+        status: "active",
+        trigger: {
+          event: "call.no_answer"
+        },
+        actions: [
+          {
+            type: "schedule_callback",
+            delayMinutes: 15
+          },
+          {
+            type: "set_lead_status",
+            status: "callback"
+          }
+        ]
+      }
+    });
+
+    await app.inject({
+      method: "POST",
+      url: "/settings/workflows",
+      payload: {
+        id: "wf_dnc_action",
+        name: "Mark DNC",
+        scope: "project",
+        status: "active",
+        trigger: {
+          event: "call.dnc"
+        },
+        actions: [
+          {
+            type: "mark_dnc"
+          },
+          {
+            type: "set_lead_status",
+            status: "dnc"
+          }
+        ]
+      }
+    });
+
+    const noAnswer = await app.inject({
+      method: "POST",
+      url: "/calls/test-console",
+      payload: {
+        projectId: "project_alpha",
+        targetNumber: "+491701234568",
+        leadId: "lead_callback",
+        agentName: "Closer DE",
+        instructions: "You are a German outbound closer. Keep answers short.",
+        runtimeConfig: {
+          provider: "openai",
+          model: "gpt-realtime",
+          voice: "alloy",
+          transport: "sip",
+          language: "de",
+          promptVersion: "v1",
+          toolNames: ["save_call_outcome", "schedule_callback"]
+        },
+        desiredOutcome: "no_answer"
+      }
+    });
+
+    const dnc = await app.inject({
+      method: "POST",
+      url: "/calls/test-console",
+      payload: {
+        projectId: "project_alpha",
+        targetNumber: "+491701234569",
+        leadId: "lead_dnc",
+        agentName: "Closer DE",
+        instructions: "You are a German outbound closer. Keep answers short.",
+        runtimeConfig: {
+          provider: "openai",
+          model: "gpt-realtime",
+          voice: "alloy",
+          transport: "sip",
+          language: "de",
+          promptVersion: "v1",
+          toolNames: ["save_call_outcome", "schedule_callback"]
+        },
+        desiredOutcome: "dnc"
+      }
+    });
+
+    expect(noAnswer.statusCode).toBe(201);
+    expect(noAnswer.json()).toEqual(
+      expect.objectContaining({
+        outcome: "no_answer",
+        leadStatus: "callback"
+      })
+    );
+    expect(noAnswer.json().scheduledCallbackAt).toBeTruthy();
+
+    expect(dnc.statusCode).toBe(201);
+    expect(dnc.json()).toEqual(
+      expect.objectContaining({
+        outcome: "dnc",
+        leadStatus: "dnc"
+      })
+    );
+  });
 });
 
 describe("voice gateway normalization", () => {

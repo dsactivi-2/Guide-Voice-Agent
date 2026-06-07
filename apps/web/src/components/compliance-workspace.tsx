@@ -34,6 +34,10 @@ export function ComplianceWorkspace() {
           <h2>Valid Secrets</h2>
           <p className="list-copy">{validSecrets}</p>
         </article>
+        <article className="card">
+          <h2>DNC Lead Status Records</h2>
+          <p className="list-copy">{dncCalls.filter((item) => item.leadStatus === "dnc").length}</p>
+        </article>
       </section>
     </>
   );

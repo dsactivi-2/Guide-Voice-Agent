@@ -23,6 +23,8 @@ export type RuntimeCallRecord = {
   fromNumber: string;
   status: "queued" | "in_progress" | "completed" | "failed";
   outcome: "interested" | "no_answer" | "dnc" | "callback_requested" | "error";
+  leadStatus?: "callback" | "dnc" | "converted" | "failed";
+  scheduledCallbackAt?: string;
   workflowIds: string[];
   createdAt: string;
   updatedAt: string;

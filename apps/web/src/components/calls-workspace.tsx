@@ -46,6 +46,18 @@ export function CallsWorkspace() {
                   <strong>Outcome</strong>
                   <span>{call.outcome}</span>
                 </div>
+                {call.leadStatus ? (
+                  <div className="stack-item">
+                    <strong>Lead Status</strong>
+                    <span>{call.leadStatus}</span>
+                  </div>
+                ) : null}
+                {call.scheduledCallbackAt ? (
+                  <div className="stack-item">
+                    <strong>Scheduled Callback</strong>
+                    <span>{call.scheduledCallbackAt}</span>
+                  </div>
+                ) : null}
                 <div className="stack-item">
                   <strong>From Number</strong>
                   <span>{call.fromNumber}</span>

@@ -49,6 +49,8 @@ export const callRecordSchema = z.object({
   fromNumber: z.string().min(1),
   status: callStatusSchema,
   outcome: callOutcomeSchema,
+  leadStatus: z.enum(["callback", "dnc", "converted", "failed"]).optional(),
+  scheduledCallbackAt: z.iso.datetime().optional(),
   workflowIds: z.array(z.string().min(1)),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
