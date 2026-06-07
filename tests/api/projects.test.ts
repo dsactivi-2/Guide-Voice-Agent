@@ -15,4 +15,9 @@ describe("operational docs", () => {
     expect(existsSync("docs/runbooks/staging-deploy.md")).toBe(true);
     expect(existsSync("docs/adrs/0001-monorepo-and-runtime.md")).toBe(true);
   });
+
+  it("includes the phase 1 operator runbooks", () => {
+    expect(existsSync("docs/runbooks/telnyx-operations.md")).toBe(true);
+    expect(existsSync("docs/runbooks/secret-rotation.md")).toBe(true);
+  });
 });

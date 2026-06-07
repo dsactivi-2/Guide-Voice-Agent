@@ -3,6 +3,7 @@ import Fastify from "fastify";
 import { healthRoutes } from "./routes/health.js";
 import { campaignRoutes } from "./routes/campaigns.js";
 import { projectRoutes } from "./routes/projects.js";
+import { settingsRoutes } from "./routes/settings.js";
 
 export function buildServer() {
   const app = Fastify({ logger: false });
@@ -10,6 +11,7 @@ export function buildServer() {
   void app.register(healthRoutes, { prefix: "/health" });
   void app.register(projectRoutes, { prefix: "/projects" });
   void app.register(campaignRoutes, { prefix: "/campaigns" });
+  void app.register(settingsRoutes, { prefix: "/settings" });
   return app;
 }
 

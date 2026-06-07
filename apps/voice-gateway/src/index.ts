@@ -1,4 +1,6 @@
 import Fastify from "fastify";
+import { getProviderHealthSnapshot } from "./config.js";
+import { normalizeTelnyxEvent } from "./normalize-telnyx-event.js";
 
 export function buildVoiceGateway() {
   const app = Fastify({ logger: false });
@@ -6,6 +8,17 @@ export function buildVoiceGateway() {
     status: "ok",
     service: "voice-gateway"
   }));
+  app.get("/provider-health", async () => getProviderHealthSnapshot());
+  app.post("/events/telnyx/normalize", async (request, reply) => {
+    try {
+      return normalizeTelnyxEvent(request.body);
+    } catch (error) {
+      return reply.code(400).send({
+        error: "invalid_telnyx_event",
+        message: error instanceof Error ? error.message : "unknown_error"
+      });
+    }
+  });
   return app;
 }
 
