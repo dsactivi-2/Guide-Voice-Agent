@@ -60,3 +60,35 @@ test("agent studio can build a local session blueprint", async ({ page, request 
   await expect(page.getByText("conn_demo_blueprint", { exact: true })).toBeVisible();
   await expect(page.getByText("wf_demo", { exact: true })).toBeVisible();
 });
+
+test("agent studio test console persists a dry-run call that appears in calls", async ({ page, request }) => {
+  await request.post("http://127.0.0.1:3001/settings/reset");
+  await page.goto("/settings");
+
+  await page.getByLabel("Connection ID").fill("conn_demo_runtime");
+  await page.getByLabel("Outbound Voice Profile").fill("ovp_demo_runtime");
+  await page.getByRole("button", { name: "Save Provider" }).click();
+
+  await page.getByLabel("Secret", { exact: true }).selectOption("OPENAI_API_KEY");
+  await page.getByLabel("Secret Value").fill("sk-demo-runtime");
+  await page.getByRole("button", { name: "Save Secret" }).click();
+
+  await page.getByLabel("Secret", { exact: true }).selectOption("TELNYX_API_KEY");
+  await page.getByLabel("Secret Value").fill("telnyx-demo-runtime");
+  await page.getByRole("button", { name: "Save Secret" }).click();
+
+  await page.getByLabel("Workflow ID").fill("wf_demo_runtime");
+  await page.getByLabel("Workflow Name").fill("Runtime Workflow");
+  await page.getByRole("button", { name: "Save Workflow" }).click();
+
+  await page.goto("/agent-studio");
+  await page.getByRole("button", { name: "Run Dry-Run Call" }).click();
+
+  await expect(page.getByText("Dry-run call stored with outcome interested.")).toBeVisible();
+  await expect(page.getByText("call_session.created, call_session.completed")).toBeVisible();
+
+  await page.goto("/calls");
+  await expect(page.getByRole("heading", { name: "Calls", exact: true })).toBeVisible();
+  await expect(page.getByText("+491701234567", { exact: true })).toBeVisible();
+  await expect(page.getByText("interested", { exact: true })).toBeVisible();
+});

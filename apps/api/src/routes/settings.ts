@@ -10,11 +10,13 @@ import {
 import {
   type SettingsStore
 } from "../store/settings-store.js";
+import type { CallStore } from "../store/call-store.js";
 
 const supportedProviders = supportedProviderSchema.options;
 
 type SettingsRouteOptions = {
   settingsStore: SettingsStore;
+  callStore?: CallStore;
 };
 
 export const settingsRoutes: FastifyPluginAsync<SettingsRouteOptions> = async (app, options) => {
@@ -70,6 +72,7 @@ export const settingsRoutes: FastifyPluginAsync<SettingsRouteOptions> = async (a
 
   app.post("/reset", async () => {
     await options.settingsStore.reset();
+    await options.callStore?.reset();
 
     return {
       status: "ok"

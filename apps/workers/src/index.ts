@@ -1,3 +1,5 @@
+export { simulateDryRunCall } from "./dry-run-call.js";
+
 export function describeWorkerRuntime() {
   return {
     service: "workers",

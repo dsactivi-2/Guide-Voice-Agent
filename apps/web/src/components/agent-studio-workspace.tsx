@@ -1,14 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import {
-  buildLocalBlueprint,
-  type AgentBlueprint,
-  type ProviderRecord,
-  type SecretRecord,
-  type WorkflowRecord
-} from "./control-plane-demo";
+import { buildLocalBlueprint, type AgentBlueprint, type ProviderRecord, type SecretRecord, type WorkflowRecord } from "./control-plane-demo";
 import { loadControlPlaneData } from "./control-plane-service";
+import {
+  runTestConsoleCall,
+  type RuntimeCallRecord
+} from "./voice-runtime-service";
 
 export function AgentStudioWorkspace() {
   const [providers, setProviders] = useState<ProviderRecord[]>([]);
@@ -22,6 +20,9 @@ export function AgentStudioWorkspace() {
   const [voice, setVoice] = useState("alloy");
   const [transport, setTransport] = useState<"sip" | "websocket">("sip");
   const [blueprint, setBlueprint] = useState<AgentBlueprint | null>(null);
+  const [testTargetNumber, setTestTargetNumber] = useState("+491701234567");
+  const [testOutcome, setTestOutcome] = useState<RuntimeCallRecord["outcome"]>("interested");
+  const [lastTestCall, setLastTestCall] = useState<RuntimeCallRecord | null>(null);
   const [notice, setNotice] = useState(
     "Load provider, secret, and workflow data from Settings before building the session blueprint."
   );
@@ -67,6 +68,32 @@ export function AgentStudioWorkspace() {
     } catch (error) {
       setBlueprint(null);
       setNotice(error instanceof Error ? error.message : "Could not build blueprint.");
+    }
+  }
+
+  async function handleRunTestCall() {
+    try {
+      const created = await runTestConsoleCall({
+        projectId: "project_alpha",
+        leadId: "lead_test_console",
+        targetNumber: testTargetNumber,
+        agentName,
+        instructions,
+        runtimeConfig: {
+          provider: "openai",
+          model,
+          voice,
+          transport,
+          language: "de",
+          promptVersion: "v1",
+          toolNames: ["save_call_outcome", "schedule_callback"]
+        },
+        desiredOutcome: testOutcome
+      });
+      setLastTestCall(created);
+      setNotice(`Dry-run call stored with outcome ${created.outcome}.`);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not run test call.");
     }
   }
 
@@ -230,6 +257,60 @@ export function AgentStudioWorkspace() {
               No blueprint yet. Build one after loading provider, secret, and workflow data from
               Settings.
             </p>
+          )}
+        </article>
+
+        <article className="card">
+          <div className="card-header">
+            <div>
+              <h2>Agent Test Console</h2>
+              <p>Run a live-safe dry-run call through the current provider, secret, workflow, and runtime configuration.</p>
+            </div>
+            <span className="badge">Dry Run</span>
+          </div>
+          <div className="field-grid">
+            <label>
+              <span>Target Number</span>
+              <input
+                aria-label="Target Number"
+                value={testTargetNumber}
+                onChange={(event) => setTestTargetNumber(event.target.value)}
+              />
+            </label>
+            <label>
+              <span>Expected Outcome</span>
+              <select
+                aria-label="Expected Outcome"
+                value={testOutcome}
+                onChange={(event) => setTestOutcome(event.target.value as RuntimeCallRecord["outcome"])}
+              >
+                <option value="interested">interested</option>
+                <option value="no_answer">no_answer</option>
+                <option value="dnc">dnc</option>
+                <option value="callback_requested">callback_requested</option>
+                <option value="error">error</option>
+              </select>
+            </label>
+          </div>
+          <div className="action-row">
+            <button className="button primary" type="button" onClick={() => void handleRunTestCall()}>
+              Run Dry-Run Call
+            </button>
+          </div>
+          {lastTestCall ? (
+            <div className="stack-list">
+              <div className="stack-item">
+                <strong>Last Dry Run</strong>
+                <span>{lastTestCall.targetNumber}</span>
+                <span>{lastTestCall.outcome}</span>
+              </div>
+              <div className="stack-item">
+                <strong>Stored Events</strong>
+                <span>{lastTestCall.events.map((item) => item.eventType).join(", ")}</span>
+              </div>
+            </div>
+          ) : (
+            <p className="empty-state">No dry-run call yet. Run the test console after loading a valid control-plane configuration.</p>
           )}
         </article>
       </section>

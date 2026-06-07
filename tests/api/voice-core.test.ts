@@ -395,6 +395,121 @@ describe("voice core api routes", () => {
       ])
     );
   });
+
+  it("creates and lists a persisted dry-run call from the test console flow", async () => {
+    const app = buildServer({
+      settingsStore: createMemorySettingsStore()
+    });
+
+    await app.inject({
+      method: "POST",
+      url: "/settings/providers",
+      payload: {
+        provider: "telnyx",
+        connectionId: "conn_call_1",
+        outboundVoiceProfileId: "ovp_call_1",
+        defaultFromNumber: "+491234567890",
+        dailySpendLimit: 750,
+        concurrentCallLimit: 25
+      }
+    });
+
+    await app.inject({
+      method: "POST",
+      url: "/settings/secrets",
+      payload: {
+        name: "OPENAI_API_KEY",
+        scope: "platform",
+        value: "sk-live-example"
+      }
+    });
+
+    await app.inject({
+      method: "POST",
+      url: "/settings/secrets",
+      payload: {
+        name: "TELNYX_API_KEY",
+        scope: "platform",
+        value: "telnyx-live-example"
+      }
+    });
+
+    await app.inject({
+      method: "POST",
+      url: "/settings/workflows",
+      payload: {
+        id: "wf_call_1",
+        name: "Callback no answer",
+        scope: "project",
+        status: "active",
+        trigger: {
+          event: "call.no_answer"
+        },
+        actions: [
+          {
+            type: "schedule_callback",
+            delayMinutes: 15
+          }
+        ]
+      }
+    });
+
+    const created = await app.inject({
+      method: "POST",
+      url: "/calls/test-console",
+      payload: {
+        projectId: "project_alpha",
+        targetNumber: "+491701234567",
+        leadId: "lead_alpha",
+        agentName: "Closer DE",
+        instructions: "You are a German outbound closer. Keep answers short.",
+        runtimeConfig: {
+          provider: "openai",
+          model: "gpt-realtime",
+          voice: "alloy",
+          transport: "sip",
+          language: "de",
+          promptVersion: "v1",
+          toolNames: ["save_call_outcome", "schedule_callback"]
+        },
+        desiredOutcome: "interested"
+      }
+    });
+
+    const listed = await app.inject({
+      method: "GET",
+      url: "/calls"
+    });
+
+    expect(created.statusCode).toBe(201);
+    expect(created.json()).toEqual(
+      expect.objectContaining({
+        status: "completed",
+        outcome: "interested",
+        provider: "telnyx"
+      })
+    );
+    expect(created.json().events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          eventType: "call_session.created"
+        }),
+        expect.objectContaining({
+          eventType: "call_session.completed"
+        })
+      ])
+    );
+    expect(listed.statusCode).toBe(200);
+    expect(listed.json().items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          projectId: "project_alpha",
+          targetNumber: "+491701234567",
+          outcome: "interested"
+        })
+      ])
+    );
+  });
 });
 
 describe("voice gateway normalization", () => {
