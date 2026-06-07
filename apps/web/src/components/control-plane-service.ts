@@ -206,3 +206,27 @@ export async function saveWebhookViaControlPlane(input: WebhookRecord) {
     };
   }
 }
+
+export async function resetControlPlaneData() {
+  try {
+    await requestJson("/settings/reset", {
+      method: "POST",
+      body: JSON.stringify({})
+    });
+    saveProviders([]);
+    saveSecrets([
+      { name: "OPENAI_API_KEY", scope: "platform", status: "missing" },
+      { name: "TELNYX_API_KEY", scope: "platform", status: "missing" },
+      { name: "WEBHOOK_SHARED_SECRET", scope: "platform", status: "missing" }
+    ]);
+    saveWorkflows([]);
+    saveWebhooks([]);
+    return {
+      mode: "api" as const
+    };
+  } catch {
+    return {
+      mode: "fallback" as const
+    };
+  }
+}

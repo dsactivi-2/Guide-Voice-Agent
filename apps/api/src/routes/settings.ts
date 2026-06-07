@@ -67,4 +67,12 @@ export const settingsRoutes: FastifyPluginAsync<SettingsRouteOptions> = async (a
     const saved = await options.settingsStore.saveWebhookEndpoint(request.body);
     return reply.code(201).send(saved);
   });
+
+  app.post("/reset", async () => {
+    await options.settingsStore.reset();
+
+    return {
+      status: "ok"
+    };
+  });
 };

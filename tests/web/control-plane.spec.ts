@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-test("settings page supports local provider and secret save flows", async ({ page }) => {
+test("settings page supports local provider and secret save flows", async ({ page, request }) => {
+  await request.post("http://127.0.0.1:3001/settings/reset");
   await page.goto("/settings");
   await expect(page.getByText("Connected to the API control plane.")).toBeVisible();
 
@@ -22,9 +23,15 @@ test("settings page supports local provider and secret save flows", async ({ pag
   await page.reload();
   await expect(page.getByText("Connected to the API control plane.")).toBeVisible();
   await expect(page.getByText("conn_demo_1", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Reset Demo Data" }).click();
+  await expect(page.getByText("Reset control plane data via API.")).toBeVisible();
+  await expect(page.getByText("No provider saved yet.")).toBeVisible();
+  await expect(page.getByText("No workflow saved yet.")).toBeVisible();
 });
 
-test("agent studio can build a local session blueprint", async ({ page }) => {
+test("agent studio can build a local session blueprint", async ({ page, request }) => {
+  await request.post("http://127.0.0.1:3001/settings/reset");
   await page.goto("/settings");
 
   await page.getByLabel("Connection ID").fill("conn_demo_blueprint");

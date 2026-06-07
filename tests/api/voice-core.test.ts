@@ -289,6 +289,112 @@ describe("voice core api routes", () => {
       ])
     );
   });
+
+  it("resets provider, secret, workflow, and webhook settings via the api", async () => {
+    const app = buildServer({
+      settingsStore: createMemorySettingsStore()
+    });
+
+    await app.inject({
+      method: "POST",
+      url: "/settings/providers",
+      payload: {
+        provider: "telnyx",
+        connectionId: "conn_reset_1",
+        outboundVoiceProfileId: "ovp_reset_1",
+        defaultFromNumber: "+491234567890",
+        dailySpendLimit: 750,
+        concurrentCallLimit: 25
+      }
+    });
+
+    await app.inject({
+      method: "POST",
+      url: "/settings/secrets",
+      payload: {
+        name: "OPENAI_API_KEY",
+        scope: "platform",
+        value: "sk-live-example"
+      }
+    });
+
+    await app.inject({
+      method: "POST",
+      url: "/settings/workflows",
+      payload: {
+        id: "wf_reset_1",
+        name: "Reset me",
+        scope: "project",
+        status: "active",
+        trigger: {
+          event: "call.no_answer"
+        },
+        actions: [
+          {
+            type: "schedule_callback",
+            delayMinutes: 15
+          }
+        ]
+      }
+    });
+
+    await app.inject({
+      method: "POST",
+      url: "/settings/webhooks",
+      payload: {
+        id: "wh_reset_1",
+        name: "Reset me",
+        url: "https://example.com/hooks/reset",
+        status: "active",
+        eventTypes: ["call.completed"],
+        auth: {
+          type: "bearer"
+        }
+      }
+    });
+
+    const resetResponse = await app.inject({
+      method: "POST",
+      url: "/settings/reset"
+    });
+
+    const providers = await app.inject({
+      method: "GET",
+      url: "/settings/providers"
+    });
+
+    const secrets = await app.inject({
+      method: "GET",
+      url: "/settings/secrets"
+    });
+
+    const workflows = await app.inject({
+      method: "GET",
+      url: "/settings/workflows"
+    });
+
+    const webhooks = await app.inject({
+      method: "GET",
+      url: "/settings/webhooks"
+    });
+
+    expect(resetResponse.statusCode).toBe(200);
+    expect(providers.json().items).toEqual([]);
+    expect(workflows.json().items).toEqual([]);
+    expect(webhooks.json().items).toEqual([]);
+    expect(secrets.json().items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: "OPENAI_API_KEY",
+          status: "missing"
+        }),
+        expect.objectContaining({
+          name: "TELNYX_API_KEY",
+          status: "missing"
+        })
+      ])
+    );
+  });
 });
 
 describe("voice gateway normalization", () => {

@@ -10,6 +10,7 @@ import {
 } from "./control-plane-demo";
 import {
   loadControlPlaneData,
+  resetControlPlaneData,
   saveProviderViaControlPlane,
   saveSecretViaControlPlane,
   saveWebhookViaControlPlane,
@@ -136,14 +137,20 @@ export function SettingsWorkspace() {
   }
 
   async function handleReset() {
-    resetControlPlaneDemo();
+    const result = await resetControlPlaneData();
+    if (result.mode === "fallback") {
+      resetControlPlaneDemo();
+    }
+
     await refreshControlPlane();
     setProviderForm(initialProvider);
     setWorkflowForm(initialWorkflow);
     setWebhookForm(initialWebhook);
     setSecretName("OPENAI_API_KEY");
     setSecretValue("");
-    setNotice("Reset local demo data.");
+    setNotice(
+      result.mode === "api" ? "Reset control plane data via API." : "Reset local demo data."
+    );
   }
 
   return (
