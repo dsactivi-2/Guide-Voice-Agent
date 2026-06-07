@@ -46,6 +46,9 @@ This program is too broad for a single executable plan without losing quality. I
 - "Functional" means an operator can use the delivered path end-to-end in the product, not just view placeholder screens or partially wired forms.
 - No phase is complete if its user-facing output is only descriptive, mocked, or disconnected from the acceptance flow.
 - If a phase spans UI, API, and runtime layers, the MVP must prove that those layers work together for the phase goal.
+- Every setting, toggle, form, and action visible in a phase MVP must already be wired to the real destination for that phase.
+- Do not ship decorative settings panels. A setting is only allowed in the UI if it already affects stored state, runtime behavior, workflow execution, reporting, or another concrete phase-owned path.
+- If a downstream system is not yet part of the current phase, its future settings stay out of the MVP UI until that wiring exists.
 
 ### Platform shape
 
@@ -235,3 +238,4 @@ This program is too broad for a single executable plan without losing quality. I
 - Production hardening is complete before any claim of production readiness.
 - Every phase MVP must be demonstrably usable at the end of the phase with fresh verification evidence.
 - Placeholder-only UI or disconnected setup screens do not satisfy phase completion.
+- Visible settings and controls count toward phase completion only when they are fully wired to the phase-owned backend and runtime behavior.

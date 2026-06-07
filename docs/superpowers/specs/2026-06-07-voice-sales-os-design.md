@@ -476,6 +476,8 @@ That means:
 - screens are actionable, not only descriptive
 - forms, buttons, and state changes are wired to real phase-appropriate behavior
 - the delivered flow is testable in the running product
+- visible settings are connected to their real target path for that phase
+- no configuration field appears in the MVP unless it already changes storage, execution, routing, reporting, or runtime behavior
 
 Placeholder screens, static cards, and disconnected builders are acceptable only as temporary implementation steps inside a phase, never as the final phase outcome.
 
