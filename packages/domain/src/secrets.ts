@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const secretNameSchema = z.enum([
   "OPENAI_API_KEY",
+  "OPENAI_WEBHOOK_SECRET",
   "TELNYX_API_KEY",
   "TELNYX_PUBLIC_KEY",
   "WEBHOOK_SHARED_SECRET"
@@ -23,3 +24,4 @@ export const providerSecretWriteSchema = z.object({
 });
 
 export type ProviderSecretDescriptor = z.infer<typeof secretDescriptorSchema>;
+export type ProviderSecretName = z.infer<typeof secretNameSchema>;

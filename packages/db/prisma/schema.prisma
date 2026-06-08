@@ -59,6 +59,14 @@ model SecretDescriptorRecord {
   @@unique([name, scope])
 }
 
+model RuntimeSettingsRecord {
+  id        String   @id @default(cuid())
+  scope     String   @unique
+  payload   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 model WorkflowDefinitionRecord {
   id        String   @id
   name      String
@@ -82,17 +90,74 @@ model WebhookEndpointRecord {
 }
 
 model CallRecord {
-  id           String   @id
-  projectId    String
-  leadId       String?
-  provider     String
-  agentName    String
-  targetNumber String
-  fromNumber   String
-  status       String
-  outcome      String
-  workflowIds  Json
-  events       Json
-  createdAt    DateTime
-  updatedAt    DateTime
+  id                 String   @id
+  callSessionRecordId String?
+  callAttemptRecordId String?
+  projectId          String
+  leadId             String?
+  provider           String
+  agentName          String
+  targetNumber       String
+  fromNumber         String
+  status             String
+  outcome            String
+  leadStatus         String?
+  scheduledCallbackAt DateTime?
+  workflowIds        Json
+  events             Json
+  createdAt          DateTime
+  updatedAt          DateTime
+}
+
+model CallSessionRecord {
+  id                    String   @id
+  projectId             String
+  leadId                String?
+  provider              String
+  agentName             String
+  targetNumber          String
+  fromNumber            String
+  status                String
+  latestOutcome         String?
+  workflowIds           Json
+  providerCallSessionId String?
+  attemptCount          Int
+  latestAttemptAt       DateTime?
+  createdAt             DateTime
+  updatedAt             DateTime
+}
+
+model CallAttemptRecord {
+  id                    String   @id
+  callSessionRecordId   String
+  attemptNumber         Int
+  projectId             String
+  leadId                String?
+  provider              String
+  agentName             String
+  targetNumber          String
+  fromNumber            String
+  status                String
+  outcome               String
+  leadStatus            String?
+  scheduledCallbackAt   DateTime?
+  workflowIds           Json
+  providerCallSessionId String?
+  startedAt             DateTime
+  completedAt           DateTime?
+  createdAt             DateTime
+  updatedAt             DateTime
+  events                Json
+}
+
+model ProcessedCarrierEventRecord {
+  id            String   @id @default(cuid())
+  provider      String
+  eventId       String
+  eventType     String
+  callSessionId String
+  occurredAt    DateTime
+  createdAt     DateTime @default(now())
+
+  @@unique([provider, eventId])
 }

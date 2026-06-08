@@ -2,11 +2,14 @@ import { getPrismaClient } from "../../../../packages/db/src/client.js";
 import {
   providerConfigSchema,
   providerSecretWriteSchema,
+  runtimeSettingsSchema,
   secretDescriptorSchema,
   webhookEndpointSchema,
   workflowDefinitionSchema,
   type ProviderConfig,
   type ProviderSecretDescriptor,
+  type ProviderSecretName,
+  type RuntimeSettings,
   type WebhookEndpoint,
   type WorkflowDefinition
 } from "../../../../packages/domain/src/index.js";
@@ -14,8 +17,11 @@ import {
 export type SettingsStore = {
   listProviderConfigs: () => Promise<ProviderConfig[]>;
   saveProviderConfig: (input: unknown) => Promise<ProviderConfig>;
+  getRuntimeSettings: () => Promise<RuntimeSettings>;
+  saveRuntimeSettings: (input: unknown) => Promise<RuntimeSettings>;
   listSecretDescriptors: () => Promise<ProviderSecretDescriptor[]>;
   saveSecretDescriptor: (input: unknown) => Promise<ProviderSecretDescriptor>;
+  getSecretValue: (name: ProviderSecretName, scope?: ProviderSecretDescriptor["scope"]) => Promise<string | undefined>;
   listWorkflowDefinitions: () => Promise<WorkflowDefinition[]>;
   saveWorkflowDefinition: (input: unknown) => Promise<WorkflowDefinition>;
   listWebhookEndpoints: () => Promise<WebhookEndpoint[]>;
@@ -30,7 +36,17 @@ const defaultSecretItems: ProviderSecretDescriptor[] = [
     status: "missing"
   },
   {
+    name: "OPENAI_WEBHOOK_SECRET",
+    scope: "platform",
+    status: "missing"
+  },
+  {
     name: "TELNYX_API_KEY",
+    scope: "platform",
+    status: "missing"
+  },
+  {
+    name: "TELNYX_PUBLIC_KEY",
     scope: "platform",
     status: "missing"
   },
@@ -43,7 +59,9 @@ const defaultSecretItems: ProviderSecretDescriptor[] = [
 
 export function createMemorySettingsStore(): SettingsStore {
   const providerItems: ProviderConfig[] = [];
+  let runtimeSettings = runtimeSettingsSchema.parse({});
   const secretItems: ProviderSecretDescriptor[] = [...defaultSecretItems];
+  const secretValues = new Map<string, string>();
   const workflowItems: WorkflowDefinition[] = [];
   const webhookItems: WebhookEndpoint[] = [];
 
@@ -62,6 +80,13 @@ export function createMemorySettingsStore(): SettingsStore {
       }
 
       return parsed;
+    },
+    async getRuntimeSettings() {
+      return runtimeSettingsSchema.parse(runtimeSettings);
+    },
+    async saveRuntimeSettings(input: unknown) {
+      runtimeSettings = runtimeSettingsSchema.parse(input);
+      return runtimeSettings;
     },
     async listSecretDescriptors() {
       return secretItems.map((item) => secretDescriptorSchema.parse(item));
@@ -83,7 +108,12 @@ export function createMemorySettingsStore(): SettingsStore {
         secretItems.push(descriptor);
       }
 
+      secretValues.set(`${descriptor.name}:${descriptor.scope}`, parsed.value);
+
       return descriptor;
+    },
+    async getSecretValue(name, scope = "platform") {
+      return secretValues.get(`${name}:${scope}`);
     },
     async listWorkflowDefinitions() {
       return workflowItems.map((item) => workflowDefinitionSchema.parse(item));
@@ -117,7 +147,9 @@ export function createMemorySettingsStore(): SettingsStore {
     },
     async reset() {
       providerItems.length = 0;
+      runtimeSettings = runtimeSettingsSchema.parse({});
       secretItems.length = 0;
+      secretValues.clear();
       workflowItems.length = 0;
       webhookItems.length = 0;
       secretItems.push(...defaultSecretItems);
@@ -150,6 +182,33 @@ export function createPrismaSettingsStore(): SettingsStore {
         },
         create: {
           provider: parsed.provider,
+          payload: parsed
+        }
+      });
+
+      return parsed;
+    },
+    async getRuntimeSettings() {
+      const record = await prisma.runtimeSettingsRecord.findUnique({
+        where: {
+          scope: "platform"
+        }
+      });
+
+      return runtimeSettingsSchema.parse(record?.payload ?? {});
+    },
+    async saveRuntimeSettings(input: unknown) {
+      const parsed = runtimeSettingsSchema.parse(input);
+
+      await prisma.runtimeSettingsRecord.upsert({
+        where: {
+          scope: "platform"
+        },
+        update: {
+          payload: parsed
+        },
+        create: {
+          scope: "platform",
           payload: parsed
         }
       });
@@ -203,6 +262,18 @@ export function createPrismaSettingsStore(): SettingsStore {
       });
 
       return descriptor;
+    },
+    async getSecretValue(name, scope = "platform") {
+      const record = await prisma.secretDescriptorRecord.findUnique({
+        where: {
+          name_scope: {
+            name,
+            scope
+          }
+        }
+      });
+
+      return record?.encryptedValue ?? undefined;
     },
     async listWorkflowDefinitions() {
       const items = await prisma.workflowDefinitionRecord.findMany({
@@ -294,6 +365,7 @@ export function createPrismaSettingsStore(): SettingsStore {
     },
     async reset() {
       await prisma.providerConfigRecord.deleteMany();
+      await prisma.runtimeSettingsRecord.deleteMany();
       await prisma.workflowDefinitionRecord.deleteMany();
       await prisma.webhookEndpointRecord.deleteMany();
       await prisma.secretDescriptorRecord.deleteMany();

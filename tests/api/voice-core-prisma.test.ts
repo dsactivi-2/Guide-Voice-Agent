@@ -20,6 +20,8 @@ describe.skipIf(!hasDatabase)("voice core prisma stores", () => {
 
   beforeEach(async () => {
     await prisma.callRecord.deleteMany();
+    await prisma.callAttemptRecord.deleteMany();
+    await prisma.callSessionRecord.deleteMany();
     await prisma.providerConfigRecord.deleteMany();
     await prisma.workflowDefinitionRecord.deleteMany();
     await prisma.webhookEndpointRecord.deleteMany();
@@ -84,6 +86,8 @@ describe.skipIf(!hasDatabase)("voice core prisma stores", () => {
 
   it("persists call records in postgres", async () => {
     const created = await callStore.createCall({
+      callSessionRecordId: "session_prisma_1",
+      callAttemptRecordId: "attempt_prisma_1",
       projectId: "project_prisma",
       leadId: "lead_prisma",
       provider: "telnyx",
@@ -92,6 +96,8 @@ describe.skipIf(!hasDatabase)("voice core prisma stores", () => {
       fromNumber: "+491234567890",
       status: "completed",
       outcome: "interested",
+      leadStatus: "converted",
+      scheduledCallbackAt: "2026-06-07T12:15:00.000Z",
       workflowIds: ["wf_prisma_1"],
       createdAt: "2026-06-07T12:00:00.000Z",
       updatedAt: "2026-06-07T12:00:00.000Z",
@@ -116,6 +122,82 @@ describe.skipIf(!hasDatabase)("voice core prisma stores", () => {
       expect.arrayContaining([
         expect.objectContaining({
           targetNumber: "+491701234567",
+          outcome: "interested",
+          callSessionRecordId: "session_prisma_1",
+          callAttemptRecordId: "attempt_prisma_1",
+          leadStatus: "converted"
+        })
+      ])
+    );
+  });
+
+  it("persists call session and attempt records in postgres", async () => {
+    const session = await callStore.createCallSession({
+      projectId: "project_prisma",
+      leadId: "lead_prisma",
+      provider: "telnyx",
+      agentName: "Closer Prisma",
+      targetNumber: "+491701234567",
+      fromNumber: "+491234567890",
+      status: "completed",
+      latestOutcome: "interested",
+      workflowIds: ["wf_prisma_1"],
+      providerCallSessionId: "call_prisma_external_1",
+      attemptCount: 1,
+      latestAttemptAt: "2026-06-07T12:00:00.000Z",
+      createdAt: "2026-06-07T12:00:00.000Z",
+      updatedAt: "2026-06-07T12:00:00.000Z"
+    });
+
+    const attempt = await callStore.createCallAttempt({
+      callSessionRecordId: session.id,
+      attemptNumber: 1,
+      projectId: "project_prisma",
+      leadId: "lead_prisma",
+      provider: "telnyx",
+      agentName: "Closer Prisma",
+      targetNumber: "+491701234567",
+      fromNumber: "+491234567890",
+      status: "completed",
+      outcome: "interested",
+      workflowIds: ["wf_prisma_1"],
+      providerCallSessionId: "call_prisma_external_1",
+      startedAt: "2026-06-07T12:00:00.000Z",
+      completedAt: "2026-06-07T12:00:00.000Z",
+      createdAt: "2026-06-07T12:00:00.000Z",
+      updatedAt: "2026-06-07T12:00:00.000Z",
+      events: [
+        {
+          provider: "telnyx",
+          eventId: "evt_prisma_attempt_1",
+          externalEventType: "call.initiated",
+          eventType: "call_session.created",
+          occurredAt: "2026-06-07T12:00:00.000Z",
+          callSessionId: "call_prisma_external_1",
+          from: "+491234567890",
+          to: "+491701234567"
+        }
+      ]
+    });
+
+    const sessions = await callStore.listCallSessions();
+    const attempts = await callStore.listCallAttempts();
+
+    expect(session.id).toBeTruthy();
+    expect(attempt.id).toBeTruthy();
+    expect(sessions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          targetNumber: "+491701234567",
+          providerCallSessionId: "call_prisma_external_1"
+        })
+      ])
+    );
+    expect(attempts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          callSessionRecordId: session.id,
+          attemptNumber: 1,
           outcome: "interested"
         })
       ])

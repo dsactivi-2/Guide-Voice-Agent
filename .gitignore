@@ -5,6 +5,16 @@ node_modules/
 dist/
 .turbo/
 .env
+.env.1password
+.env.1password.*
+!.env.1password.example
+!.env.1password.project.example
 playwright-report/
 test-results/
 coverage/
+apps/**/src/*.js
+apps/**/src/*.js.map
+apps/**/src/*.d.ts
+packages/**/src/*.js
+packages/**/src/*.js.map
+packages/**/src/*.d.ts

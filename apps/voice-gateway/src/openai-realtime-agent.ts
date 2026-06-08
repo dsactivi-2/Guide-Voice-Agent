@@ -1,4 +1,5 @@
 import { RealtimeAgent } from "@openai/agents/realtime";
+import { getLiveTelnyxRuntimeConfig } from "./config.js";
 import {
   providerConfigSchema,
   secretDescriptorSchema,
@@ -32,11 +33,16 @@ export function buildRealtimeAgentDefinition(input: BuildRealtimeAgentInput) {
   };
 }
 
-export function buildRealtimeSessionBlueprint(input: BuildRealtimeSessionInput) {
+export function buildRealtimeSessionBlueprint(
+  input: BuildRealtimeSessionInput,
+  env: Record<string, string | undefined> = process.env
+) {
   const runtimeDefinition = buildRealtimeAgentDefinition(input);
   const providerConfigs = input.providerConfigs.map((item) => providerConfigSchema.parse(item));
   const secretDescriptors = input.secretDescriptors.map((item) => secretDescriptorSchema.parse(item));
-  const telnyxConfig = providerConfigs.find((item) => item.provider === "telnyx");
+  const runtimeTelnyx = getLiveTelnyxRuntimeConfig(env, providerConfigs);
+  const telnyxConfig =
+    runtimeTelnyx.providerConfig ?? providerConfigs.find((item) => item.provider === "telnyx");
 
   if (!telnyxConfig) {
     throw new Error("telnyx_provider_config_missing");
@@ -44,10 +50,10 @@ export function buildRealtimeSessionBlueprint(input: BuildRealtimeSessionInput) 
 
   const hasOpenAiKey = secretDescriptors.some(
     (item) => item.name === "OPENAI_API_KEY" && item.status === "valid"
-  );
+  ) || Boolean(env.OPENAI_API_KEY?.trim());
   const hasTelnyxKey = secretDescriptors.some(
     (item) => item.name === "TELNYX_API_KEY" && item.status === "valid"
-  );
+  ) || Boolean(env.TELNYX_API_KEY?.trim());
 
   if (!hasOpenAiKey || !hasTelnyxKey) {
     throw new Error("required_provider_secrets_missing");

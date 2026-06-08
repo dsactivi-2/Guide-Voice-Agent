@@ -1,20 +1,39 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { loadRuntimeCalls, type RuntimeCallRecord } from "./voice-runtime-service";
+import {
+  loadRuntimeCallAttempts,
+  loadRuntimeCallSessions,
+  loadRuntimeCalls,
+  type RuntimeCallAttemptRecord,
+  type RuntimeCallRecord,
+  type RuntimeCallSessionRecord
+} from "./voice-runtime-service";
 
 export function CallsWorkspace() {
   const [calls, setCalls] = useState<RuntimeCallRecord[]>([]);
+  const [sessions, setSessions] = useState<RuntimeCallSessionRecord[]>([]);
+  const [attempts, setAttempts] = useState<RuntimeCallAttemptRecord[]>([]);
   const [notice, setNotice] = useState("Loading calls.");
 
   useEffect(() => {
     void (async () => {
       try {
-        const next = await loadRuntimeCalls();
-        setCalls(next);
-        setNotice(`Loaded ${next.length} call records.`);
+        const [nextCalls, nextSessions, nextAttempts] = await Promise.all([
+          loadRuntimeCalls(),
+          loadRuntimeCallSessions(),
+          loadRuntimeCallAttempts()
+        ]);
+        setCalls(nextCalls);
+        setSessions(nextSessions);
+        setAttempts(nextAttempts);
+        setNotice(
+          `Loaded ${nextCalls.length} calls, ${nextSessions.length} sessions, and ${nextAttempts.length} attempts.`
+        );
       } catch {
         setCalls([]);
+        setSessions([]);
+        setAttempts([]);
         setNotice("Call runtime is unavailable.");
       }
     })();
@@ -32,6 +51,20 @@ export function CallsWorkspace() {
         </div>
       </section>
       <section className="grid">
+        <article className="card">
+          <h2>Sessions</h2>
+          <p className="list-copy">{sessions.length}</p>
+        </article>
+        <article className="card">
+          <h2>Attempts</h2>
+          <p className="list-copy">{attempts.length}</p>
+        </article>
+        <article className="card">
+          <h2>Completed</h2>
+          <p className="list-copy">{calls.filter((item) => item.status === "completed").length}</p>
+        </article>
+      </section>
+      <section className="grid">
         {calls.length > 0 ? (
           calls.map((call) => (
             <article key={call.id} className="card">
@@ -46,6 +79,18 @@ export function CallsWorkspace() {
                   <strong>Outcome</strong>
                   <span>{call.outcome}</span>
                 </div>
+                {call.callSessionRecordId ? (
+                  <div className="stack-item">
+                    <strong>Session</strong>
+                    <span>{call.callSessionRecordId}</span>
+                  </div>
+                ) : null}
+                {call.callAttemptRecordId ? (
+                  <div className="stack-item">
+                    <strong>Attempt</strong>
+                    <span>{call.callAttemptRecordId}</span>
+                  </div>
+                ) : null}
                 {call.leadStatus ? (
                   <div className="stack-item">
                     <strong>Lead Status</strong>
